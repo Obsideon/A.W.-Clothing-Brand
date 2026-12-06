@@ -64,6 +64,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   setupPaymentRedirects();
+  initShopFilters();
   initHeaderScroll();
 
   if (document.getElementsByClassName("slide").length > 0) {
@@ -81,17 +82,14 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 function setActiveNav() {
-  const currentPage = window.location.pathname.split("/").pop() || "index.html";
+  const currentPage = window.location.pathname.split("/").pop() || "Home.html";
   const navLinks = document.querySelectorAll(".main-nav a");
 
   navLinks.forEach((link) => {
     const linkHref = link.getAttribute("href");
     if (!linkHref) return;
 
-    if (
-      linkHref === currentPage ||
-      (currentPage === "" && linkHref === "index.html")
-    ) {
+    if (linkHref === currentPage) {
       link.classList.add("active");
     } else {
       link.classList.remove("active");
@@ -157,6 +155,28 @@ function setupPaymentRedirects() {
 
     button.addEventListener("click", () => {
       window.location.href = redirectUrl;
+    });
+  });
+}
+
+function initShopFilters() {
+  const filterButtons = document.querySelectorAll(".filter-button");
+  const productCards = document.querySelectorAll(
+    ".modest-product-grid .product-card",
+  );
+  if (!filterButtons.length || !productCards.length) return;
+
+  filterButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      const filter = button.dataset.filter;
+
+      filterButtons.forEach((item) => item.classList.remove("active"));
+      button.classList.add("active");
+
+      productCards.forEach((card) => {
+        card.hidden =
+          filter !== "all" && card.dataset.category !== filter;
+      });
     });
   });
 }
