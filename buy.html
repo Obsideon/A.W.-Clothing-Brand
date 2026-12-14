@@ -58,15 +58,15 @@
               </div>
               <div class="summary-row">
                 <span>Size</span>
-                <strong>M</strong>
+                <strong id="checkout-size">M</strong>
               </div>
               <div class="summary-row">
                 <span>Quantity</span>
-                <strong>1</strong>
+                <strong id="checkout-quantity">1</strong>
               </div>
               <div class="summary-row total-row">
                 <span>Total</span>
-                <strong>$129.00</strong>
+                <strong id="checkout-total">D 850</strong>
               </div>
             </div>
           </aside>
@@ -107,6 +107,22 @@
                 <input type="tel" name="phone" placeholder="+220 000 0000" />
               </label>
 
+              <div class="form-row two-columns">
+                <label>
+                  <span>Size</span>
+                  <select name="size" required>
+                    <option value="S">S</option>
+                    <option value="M" selected>M</option>
+                    <option value="L">L</option>
+                    <option value="XL">XL</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Quantity</span>
+                  <input type="number" name="quantity" value="1" min="1" max="10" required />
+                </label>
+              </div>
+
               <label>
                 <span>Delivery address</span>
                 <textarea
@@ -134,7 +150,7 @@
                 <a href="shop.html" class="button button-secondary"
                   >Back to shop</a
                 >
-                <a href="receipt.html" class="button">Place order</a>
+                <button type="submit" class="button">Place order</button>
               </div>
             </form>
           </section>
@@ -173,7 +189,7 @@
       </div>
 
       <p class="footer-note">
-        &copy; 2026 Absa Clothing. Bold everyday style for local wardrobes.
+        &copy; 2026 Alien Wear. Bold everyday style for local wardrobes.
       </p>
     </footer>
 

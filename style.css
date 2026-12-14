@@ -686,7 +686,8 @@ img {
 }
 
 .checkout-form input,
-.checkout-form textarea {
+.checkout-form textarea,
+.checkout-form select {
   width: 100%;
   padding: 0.98rem 1rem;
   border-radius: 0.85rem;

@@ -12,6 +12,8 @@ document.addEventListener("DOMContentLoaded", () => {
   setActiveNav();
   initReveal();
   initContactForm();
+  initCheckout();
+  initReceipt();
 
   if (navToggle && mainNav) {
     const setNavState = (isOpen) => {
@@ -129,20 +131,26 @@ function initContactForm() {
   form.addEventListener("submit", (event) => {
     event.preventDefault();
 
-    const nameField = form.querySelector('input[type="text"]');
+    const endpoint = form.getAttribute("action") || "";
+    const nameField = form.querySelector('[name="name"]');
     const message = document.createElement("p");
     message.className = "form-message";
     message.setAttribute("role", "status");
     message.setAttribute("aria-live", "polite");
-    message.textContent = `Thanks${nameField && nameField.value ? ", " + nameField.value : ""}! Your message has been sent.`;
 
-    const existingMessage = form.querySelector(".form-message");
-    if (existingMessage) {
-      existingMessage.remove();
+    if (endpoint.includes("your-form-id")) {
+      message.textContent =
+        "Contact delivery is not configured yet. Please add a real Formspree endpoint or backend before publishing.";
+    } else {
+      const name = nameField ? nameField.value.trim() : "";
+      message.textContent = `Thanks${name ? ", " + name : ""}. Your message is ready to be sent.`;
+      form.submit();
+      return;
     }
 
+    const existingMessage = form.querySelector(".form-message");
+    if (existingMessage) existingMessage.remove();
     form.appendChild(message);
-    form.reset();
   });
 }
 
@@ -154,9 +162,159 @@ function setupPaymentRedirects() {
     if (!redirectUrl) return;
 
     button.addEventListener("click", () => {
+      if (button.classList.contains("buy-now-button")) {
+        const card = button.closest(".product-card");
+        if (card) {
+          const product = {
+            name: card.querySelector("h3")?.textContent.trim() || "Alien Wear item",
+            category:
+              card.querySelector(".product-category")?.textContent.trim() ||
+              "Fashion",
+            price: card.querySelector(".price")?.textContent.trim() || "D 0",
+            image: card.querySelector("img")?.getAttribute("src") || "",
+            size: "M",
+            quantity: 1,
+          };
+          sessionStorage.setItem("alienWearOrder", JSON.stringify(product));
+        }
+      }
       window.location.href = redirectUrl;
     });
   });
+}
+
+function initCheckout() {
+  const form = document.querySelector(".checkout-form");
+  if (!form) return;
+
+  const storedOrder = JSON.parse(
+    sessionStorage.getItem("alienWearOrder") || "null",
+  );
+  const sizeSummary = document.querySelector("#checkout-size");
+
+  if (storedOrder) {
+    const name = document.querySelector(
+      ".checkout-product-summary h2",
+    );
+    const image = document.querySelector(".checkout-product-image");
+    const total = document.querySelector(".checkout-product-summary .total-row strong");
+
+    if (name) name.textContent = storedOrder.name;
+    if (image) {
+      image.src = storedOrder.image;
+      image.alt = storedOrder.name;
+    }
+    if (total) total.textContent = storedOrder.price;
+    const storedSize = document.querySelector('[name="size"]');
+    if (storedSize && storedOrder.size) {
+      storedSize.value = storedOrder.size;
+      if (sizeSummary) sizeSummary.textContent = storedOrder.size;
+    }
+  }
+
+  form.querySelectorAll("input:not([type='radio']), textarea, select").forEach((field) => {
+    field.required = true;
+  });
+
+  const sizeField = form.querySelector('[name="size"]');
+  if (sizeField && sizeSummary) {
+    sizeSummary.textContent = sizeField.value;
+    sizeField.addEventListener("change", () => {
+      sizeSummary.textContent = sizeField.value;
+    });
+  }
+
+  const quantityField = form.querySelector('[name="quantity"]');
+  const quantitySummary = document.querySelector("#checkout-quantity");
+  if (quantityField && quantitySummary) {
+    quantitySummary.textContent = quantityField.value;
+    quantityField.addEventListener("input", () => {
+      quantitySummary.textContent = quantityField.value || "1";
+    });
+  }
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!form.reportValidity()) return;
+
+    const selectedPayment =
+      form.querySelector('input[name="payment"]:checked')?.nextElementSibling
+        ?.textContent.trim() || "Wave";
+    const size = form.querySelector('[name="size"]')?.value || "M";
+    const quantity = Number(form.querySelector('[name="quantity"]')?.value || 1);
+    const order = {
+      ...(storedOrder || {
+        name: "Alien Wear item",
+        price: "D 0",
+        image: "",
+      }),
+      size,
+      quantity,
+      payment: selectedPayment,
+      firstName: form.querySelector('[name="firstName"]')?.value.trim(),
+      lastName: form.querySelector('[name="lastName"]')?.value.trim(),
+      email: form.querySelector('[name="email"]')?.value.trim(),
+      phone: form.querySelector('[name="phone"]')?.value.trim(),
+      address: form.querySelector('[name="address"]')?.value.trim(),
+      status: "Awaiting payment confirmation",
+      orderNumber: `AW-${new Date().toISOString().slice(2, 10).replace(/-/g, "")}-${String(Date.now()).slice(-4)}`,
+    };
+
+    sessionStorage.setItem("alienWearOrder", JSON.stringify(order));
+    window.location.href = "receipt.html";
+  });
+}
+
+function initReceipt() {
+  const receipt = document.querySelector(".confirmation-card");
+  if (!receipt) return;
+
+  const order = JSON.parse(
+    sessionStorage.getItem("alienWearOrder") || "null",
+  );
+  if (!order) return;
+
+  const replacements = [
+    [".receipt-row:nth-child(1) strong", order.orderNumber],
+    [".receipt-row:nth-child(2) strong", new Date().toLocaleDateString("en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    })],
+    [".receipt-row:nth-child(3) strong", order.status],
+    [".receipt-row:nth-child(4) strong", order.payment],
+    [".confirmation-product-summary h2", order.name],
+    ["#receipt-size", order.size],
+    ["#receipt-quantity", String(order.quantity || 1)],
+  ];
+
+  replacements.forEach(([selector, value]) => {
+    const element = document.querySelector(selector);
+    if (element && value) element.textContent = value;
+  });
+
+  const image = document.querySelector(".confirmation-product-panel img");
+  if (image && order.image) {
+    image.src = order.image;
+    image.alt = order.name;
+  }
+
+  const subtotal = document.querySelector(".receipt-total .summary-row:nth-child(1) strong");
+  const delivery = document.querySelector(".receipt-total .summary-row:nth-child(2) strong");
+  const total = document.querySelector(".receipt-total .summary-row:nth-child(3) strong");
+  const productPrice = document.querySelector(
+    ".confirmation-product-summary .total-row strong",
+  );
+
+  if (subtotal) subtotal.textContent = order.price;
+  if (delivery) delivery.textContent = "D 0";
+  if (total) total.textContent = order.price;
+  if (productPrice) productPrice.textContent = order.price;
+
+  const printButton = document.querySelector(".print-receipt-button");
+  if (printButton) {
+    printButton.addEventListener("click", () => window.print());
+  }
 }
 
 function initShopFilters() {
