@@ -908,11 +908,6 @@ img {
     filter 0.25s ease;
 }
 
-.product-card div {
-  padding: 1.2rem 1.3rem 1.5rem;
-  background: rgba(70, 82, 66, 0.96);
-}
-
 .product-card .card-footer {
   display: flex;
   align-items: center;
@@ -1189,6 +1184,15 @@ img {
   background: #263126;
   color: #f3f0e8;
   border: 1px solid #263126;
+}
+
+.modest-card-content .buy-now-button:disabled {
+  min-width: 104px;
+  cursor: not-allowed;
+  opacity: 0.72;
+  background: #d8d3cb;
+  color: #263126;
+  border-color: #d8d3cb;
 }
 
 @media (max-width: 900px) {

@@ -322,6 +322,7 @@ function initShopFilters() {
   const productCards = document.querySelectorAll(
     ".modest-product-grid .product-card",
   );
+  const collectionCount = document.querySelector(".collection-count");
   if (!filterButtons.length || !productCards.length) return;
 
   filterButtons.forEach((button) => {
@@ -331,10 +332,16 @@ function initShopFilters() {
       filterButtons.forEach((item) => item.classList.remove("active"));
       button.classList.add("active");
 
+      let visibleCount = 0;
       productCards.forEach((card) => {
         card.hidden =
           filter !== "all" && card.dataset.category !== filter;
+        if (!card.hidden) visibleCount += 1;
       });
+      if (collectionCount) {
+        collectionCount.textContent =
+          `${visibleCount} curated ${visibleCount === 1 ? "piece" : "pieces"}`;
+      }
     });
   });
 }
